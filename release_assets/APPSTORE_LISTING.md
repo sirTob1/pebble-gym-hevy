@@ -73,8 +73,8 @@ PebbleGym 4.0 brings full Manifest v2 permission transparency, an offline settin
 
 | Platform | Watch Models | Resolution | Screenshots |
 | :--- | :--- | :--- | :--- |
-| `basalt` | Pebble Time / Time Steel | 144×168 | `screenshot_workout_144x168.png`, `screenshot_rest_144x168.png`, `screenshot_edit_144x168.png`, `screenshot_menu_144x168.png` |
-| `chalk` | Pebble Time Round | 180×180 | `screenshot_workout_180x180.png`, `screenshot_rest_180x180.png`, `screenshot_edit_180x180.png`, `screenshot_menu_180x180.png` |
-| `emery` | Pebble Time 2 | 200×228 | `screenshot_workout_200x228.png`, `screenshot_rest_200x228.png`, `screenshot_edit_200x228.png`, `screenshot_menu_200x228.png` |
-| `flint` | Pebble 2 Duo | 144×168 (B/W) | `screenshot_workout_flint_144x168.png`, `screenshot_rest_flint_144x168.png`, `screenshot_edit_flint_144x168.png`, `screenshot_menu_flint_144x168.png` |
-| `gabbro` | Pebble Round 2 | 260×260 | `screenshot_workout_260x260.png`, `screenshot_rest_260x260.png`, `screenshot_edit_260x260.png`, `screenshot_menu_260x260.png` |
+| `basalt` | Pebble Time / Time Steel | 144×168 | `Pebble_Time_1_workout.png`, `Pebble_Time_2_rest.png`, `Pebble_Time_3_edit.png`, `Pebble_Time_4_menu.png` |
+| `chalk` | Pebble Time Round | 180×180 | `Pebble_Time_Round_1_workout.png`, `Pebble_Time_Round_2_rest.png`, `Pebble_Time_Round_3_edit.png`, `Pebble_Time_Round_4_menu.png` |
+| `emery` | Pebble Time 2 | 200×228 | `Pebble_Time_2_1_workout.png`, `Pebble_Time_2_2_rest.png`, `Pebble_Time_2_3_edit.png`, `Pebble_Time_2_4_menu.png` |
+| `flint` | Pebble 2 Duo | 144×168 (B/W) | `Pebble_2_Duo_1_workout.png`, `Pebble_2_Duo_2_rest.png`, `Pebble_2_Duo_3_edit.png`, `Pebble_2_Duo_4_menu.png` |
+| `gabbro` | Pebble Round 2 | 260×260 | `Pebble_Round_2_1_workout.png`, `Pebble_Round_2_2_rest.png`, `Pebble_Round_2_3_edit.png`, `Pebble_Round_2_4_menu.png` |
