@@ -12,6 +12,7 @@
   "dependencies": {},
   "pebble": {
     "versionLabel": "4.0",
+    "manifestVersion": 2,
     "displayName": "PebbleGym",
     "uuid": "da2774db-f542-491b-871d-f8ad7eb02e1c",
     "sdkVersion": "3",
@@ -47,9 +48,7 @@
       "LANGUAGE",
       "IS_TIMED",
       "TARGET_DURATION",
-      "SHOW_BUTTON_HINTS",
-      "APP_LOG_DATA",
-      "LOGGING_MODE"
+      "SHOW_BUTTON_HINTS"
     ],
     "resources": {
       "media": [
@@ -64,6 +63,23 @@
     "capabilities": [
       "configurable",
       "health"
+    ],
+    "usesPermissions": [
+      {
+        "name": "Health",
+        "reason": "To display your live heart rate during workouts on supported watches",
+        "required": false
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.hevyapp.com"
+          ]
+        },
+        "reason": "To import and auto-reload workout routines from Hevy",
+        "required": false
+      }
     ]
   }
 }

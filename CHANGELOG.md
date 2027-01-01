@@ -8,10 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [4.0] - 2027-01-01
 
 ### Changed
+- **Pebble Manifest v2 & Explicit Permissions (US-49):** Migrated `package.json` to `"manifestVersion": 2` with explicit optional (`required: false`) `usesPermissions` for `Health` (live heart rate display) and domain-scoped `Internet` (`api.hevyapp.com` only), retaining `"capabilities": ["configurable", "health"]`, offline `data:text/html` settings, and Gadgetbridge dual-key compatibility.
 - **Offline Bundled Settings Page (US-48):** Consolidated the smartphone settings page into `src/config-page/index.html` and added `scripts/build_config_page.js` (plus `npm run build:config` and `docker_build.sh` integration) to bundle it locally into `src/pkjs/config-page.generated.js` as a `data:text/html;charset=utf-8,...` URL, eliminating the external `sirtob1.github.io` dependency while preserving Pebble mobile app and Gadgetbridge compatibility (`showConfiguration` / `webviewclosed` and `return_to` fallback). Added opaque-origin `localStorage` guards, wrapped Hevy `XMLHttpRequest` calls in `try/catch` with automatic fallback to background PKJS `fetchHevyRoutine`, and replaced external Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`) with system fonts so `api.hevyapp.com` remains the only external host.
 - **Modern Pebble SDK Build Toolchain (US-47):** Added a self-contained repository `Dockerfile` installing Python 3.12, `uv`, `pebble-tool` 5.x, Node.js, SDL2/QEMU emulator dependencies, and Pebble SDK 4.44+ (alongside `.dockerignore` and `.gitattributes`). Updated `docker_build.sh` to build `build/project.pbw` and `build/app.pbw` cleanly without the legacy Python 2.7 `rebble/pebble-sdk` image or `report_memory_usage.py` workaround, aligned `package.json` to `<major>.<minor>` versioning (`4.0`), and updated `README.md` build instructions.
 
 ### Removed
+- **Unused Legacy Message Keys (US-49):** Removed obsolete `APP_LOG_DATA` and `LOGGING_MODE` entries from the end of `messageKeys` in `package.json` without shifting any active key indices (`10000`–`10022`).
 - **Legacy Config & Unused PKJS Files (US-48):** Removed the stale duplicate root `config.html`, replaced `src/pkjs/config.html` with `src/config-page/index.html`, and deleted unused legacy files `src/pkjs/graphics.js` and `src/pkjs/png.js`.
 
 ## [3.9.0] - 2026-10-24
