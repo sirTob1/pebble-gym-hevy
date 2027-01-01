@@ -20,7 +20,8 @@
     "targetPlatforms": [
       "basalt",
       "chalk",
-      "emery"
+      "emery",
+      "flint"
     ],
     "watchapp": {
       "watchface": false

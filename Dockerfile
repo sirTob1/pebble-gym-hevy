@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zlib1g \
     libsndio7.0 \
     libfdt1 \
+    libpng16-16 \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv package manager via pip (avoids GHCR registry auth issues)
