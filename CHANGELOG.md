@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0] - 2027-01-01
+
+### Changed
+- **Modern Pebble SDK Build Toolchain (US-47):** Added a self-contained repository `Dockerfile` installing Python 3.12, `uv`, `pebble-tool` 5.x, Node.js, SDL2/QEMU emulator dependencies, and Pebble SDK 4.44+ (alongside `.dockerignore` and `.gitattributes`). Updated `docker_build.sh` to build `build/project.pbw` and `build/app.pbw` cleanly without the legacy Python 2.7 `rebble/pebble-sdk` image or `report_memory_usage.py` workaround, aligned `package.json` to `<major>.<minor>` versioning (`4.0`), and updated `README.md` build instructions.
+
 ## [3.9.0] - 2026-10-24
 
 ### Added

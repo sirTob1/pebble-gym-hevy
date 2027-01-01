@@ -66,16 +66,16 @@ graph TD
 
 ## 🚀 Building & Compiling
 
-The watchapp compiles into a single Pebble bundle (`build/project.pbw`) using the Pebble SDK. Due to Python 2.7 dependencies in the legacy Pebble SDK, compiling inside a Docker container is recommended.
+The watchapp compiles into a single Pebble bundle (`build/project.pbw` and `build/app.pbw`) using the modern Pebble SDK (4.44+ via `pebble-tool` 5.x) inside a self-contained Docker container defined by the repository [`Dockerfile`](Dockerfile).
 
 1.  Make sure Docker is installed and running.
 2.  Open your terminal inside the `pebble-gym-hevy` directory.
-3.  Run the build helper script:
+3.  Build the local Docker image once (or after `Dockerfile` changes):
     ```powershell
-    ./docker_build.sh
+    docker build -t pebble-sdk-modern .
     ```
-    *Alternatively, run the Docker command directly:*
+4.  Run the build script inside Docker:
     ```powershell
-    docker run --rm -v "${PWD}:/app" rebble/pebble-sdk bash /app/docker_build.sh
+    docker run --rm -v "${PWD}:/app" pebble-sdk-modern bash /app/docker_build.sh
     ```
-4.  The compiled watchapp binary will be saved to: `build/project.pbw`.
+5.  The compiled watchapp bundle will be saved to `build/project.pbw` and `build/app.pbw`.

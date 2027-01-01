@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# Setup container project directory to avoid Windows host filesystem/locking issues
+# Copy project sources into container root to avoid Windows bind-mount locking issues
 echo "Copying files to container root..."
 rm -rf /root/project
 mkdir -p /root/project
@@ -9,33 +9,43 @@ cp -r /app/src /root/project/
 if [ -d /app/resources ]; then
   cp -r /app/resources /root/project/
 fi
+if [ -d /app/node_modules ]; then
+  cp -r /app/node_modules /root/project/
+fi
 cp /app/package.json /root/project/
 cp /app/wscript /root/project/
 
 cd /root/project
 
-# Run initial build to unpack compiler tools (expected to fail on python report tool)
-echo "Running initial build to unpack tools..."
-pebble build || true
+echo "Installed Pebble SDK:"
+pebble --version
+pebble sdk list
 
-# Patch the python 2.7 report memory usage type crash
-WAF_PATH=$(find /root/.pebble-sdk/ -name "report_memory_usage.py" | head -n 1)
-if [ -n "$WAF_PATH" ]; then
-  echo "Patching report_memory_usage.py at $WAF_PATH"
-  sed -i 's/def generate_memory_usage_report(task_gen):/def generate_memory_usage_report(task_gen):\n\treturn/g' "$WAF_PATH"
-else
-  echo "Warning: report_memory_usage.py not found!"
-fi
-
-# Clean and run build properly
-echo "Cleaning and running build..."
+echo "Building project..."
 rm -rf build
 pebble build
 
 echo "Build succeeded! Copying final PBW, JS, and header files back to host..."
 mkdir -p /app/build
 cp /root/project/build/*.pbw /app/build/
-cp /root/project/build/pebble-js-app.js /app/build/ || true
-cp /root/project/build/include/message_keys.auto.h /app/build/ || true
-cp /root/project/build/js/message_keys.json /app/build/ || true
-echo "Done! The compiled files are in d:/Coding/Anitgravity/pebble-gym-hevy/build/"
+
+if [ -f /root/project/build/project.pbw ]; then
+  cp /root/project/build/project.pbw /app/build/app.pbw
+else
+  FIRST_PBW=$(find /root/project/build -maxdepth 1 -name '*.pbw' | head -n 1)
+  if [ -n "$FIRST_PBW" ]; then
+    cp "$FIRST_PBW" /app/build/app.pbw
+  fi
+fi
+
+if [ -f /root/project/build/pebble-js-app.js ]; then
+  cp /root/project/build/pebble-js-app.js /app/build/
+fi
+if [ -f /root/project/build/include/message_keys.auto.h ]; then
+  cp /root/project/build/include/message_keys.auto.h /app/build/
+fi
+if [ -f /root/project/build/js/message_keys.json ]; then
+  cp /root/project/build/js/message_keys.json /app/build/
+fi
+
+echo "Done! Compiled artifacts are in build/ (primary package: build/app.pbw)."
