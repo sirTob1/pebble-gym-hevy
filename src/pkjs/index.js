@@ -1,5 +1,7 @@
 // Pebble Gym Workout Companion - PebbleKit JS (ES5)
 
+var configPage = require('./config-page.generated');
+
 var syncQueue = [];
 var isSyncing = false;
 
@@ -374,18 +376,33 @@ function sendRoutinesListToWatch() {
   }
 }
 
-// Open settings page on phone
+// Open settings page on phone (bundled offline as data:text/html)
 function openConfigPage() {
-  var routines = localStorage.getItem("saved_routines") || "[]";
-  var history = localStorage.getItem("workout_history") || "[]";
-  var activeId = localStorage.getItem("active_routine_id") || "";
-  var url = "https://sirtob1.github.io/pebble-gym-hevy/src/pkjs/config.html?v=" + Date.now() +
-            "#" +
-            "routines=" + encodeURIComponent(routines) +
-            "&history=" + encodeURIComponent(history) +
-            "&active_id=" + encodeURIComponent(activeId);
-            
-  console.log("PebbleGym JS: Opening config page: " + url.substring(0, 150) + "...");
+  var routines = [];
+  var history = [];
+  try {
+    routines = JSON.parse(localStorage.getItem("saved_routines") || "[]");
+  } catch (e) {
+    routines = [];
+  }
+  try {
+    history = JSON.parse(localStorage.getItem("workout_history") || "[]");
+  } catch (e) {
+    history = [];
+  }
+  var initialData = {
+    routines: routines,
+    history: history,
+    active_id: localStorage.getItem("active_routine_id") || "",
+    language: localStorage.getItem("pebble_gym_language") || "",
+    weight_unit: localStorage.getItem("pebble_gym_unit") || "kg",
+    rest_time: localStorage.getItem("pebble_gym_rest") || "90",
+    auto_reload: localStorage.getItem("pebble_gym_auto_reload") === "true",
+    show_button_hints: localStorage.getItem("pebble_gym_show_hints") !== "false"
+  };
+
+  var url = configPage.generateConfigUrl(initialData);
+  console.log("PebbleGym JS: Opening offline config page (" + url.length + " chars)");
   Pebble.openURL(url);
 }
 
