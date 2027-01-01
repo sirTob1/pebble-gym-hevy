@@ -42,6 +42,17 @@ PebbleGym brings your fitness routines directly to your wrist. Compatible with a
 
 ---
 
+## 🔒 Permissions & Privacy (Manifest v2)
+
+PebbleGym uses **Pebble Manifest v2** (`manifestVersion: 2`) with explicit, minimal, and optional (`required: false`) permissions:
+
+*   **`Health` (optional):** Displays your live heart rate during workouts on watches equipped with a heart rate sensor.
+*   **`Internet` — `api.hevyapp.com` only (optional):** Used exclusively to import and auto-reload workout routines from Hevy.
+
+The smartphone settings page is bundled completely offline inside the `.pbw` (`data:text/html`), with no external fonts or analytics. If optional permissions are declined, custom routines and workout tracking continue to work fully offline.
+
+---
+
 ## 🛠️ Technical Architecture
 
 PebbleGym utilizes a split watchapp/phone-companion architecture:
