@@ -90,3 +90,9 @@ The watchapp compiles into a single Pebble bundle (`build/project.pbw` and `buil
     docker run --rm -v "${PWD}:/app" pebble-sdk-modern bash /app/docker_build.sh
     ```
 5.  The compiled watchapp bundle will be saved to `build/project.pbw` and `build/app.pbw`.
+
+---
+
+## 📦 Release Assets & App Store Listing
+
+Fresh emulator screenshots for all 5 supported platforms (`basalt`, `chalk`, `emery`, `flint`, `gabbro`), store icons, banners, and copy-ready RePebble Developer Portal metadata for **v4.0** are maintained in [`release_assets/APPSTORE_LISTING.md`](release_assets/APPSTORE_LISTING.md).
