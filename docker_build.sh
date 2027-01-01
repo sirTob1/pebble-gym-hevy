@@ -9,6 +9,9 @@ cp -r /app/src /root/project/
 if [ -d /app/resources ]; then
   cp -r /app/resources /root/project/
 fi
+if [ -d /app/scripts ]; then
+  cp -r /app/scripts /root/project/
+fi
 if [ -d /app/node_modules ]; then
   cp -r /app/node_modules /root/project/
 fi
@@ -16,6 +19,11 @@ cp /app/package.json /root/project/
 cp /app/wscript /root/project/
 
 cd /root/project
+
+if [ -f /root/project/scripts/build_config_page.js ]; then
+  echo "Bundling offline config page..."
+  node /root/project/scripts/build_config_page.js
+fi
 
 echo "Installed Pebble SDK:"
 pebble --version

@@ -12,7 +12,7 @@ PebbleGym brings your fitness routines directly to your wrist. Compatible with a
 
 ## 🌟 Key Features
 
-*   🔗 **Hevy Routine Import**: Paste your public Hevy routine link (`https://hevy.com/routine/[id]`) in the configuration page. The PebbleKit JS companion automatically fetches and scrapes the routine structure (no Hevy Pro API key required, though supported!).
+*   🔗 **Hevy Routine Import**: Paste your public Hevy routine link (`https://hevy.com/routine/[id]`) in the offline bundled configuration page. The PebbleKit JS companion automatically fetches and parses the routine structure (with automatic background PKJS fallback if the mobile WebView restricts cross-origin requests).
 *   🛠️ **Custom Routines**: Create new custom routines directly on the Settings Page if you prefer not to use Hevy. Add custom exercises, define your target weights, reps, and timers manually.
 *   💡 **Button Hints**: Helpful on-screen hints to quickly reference button mappings during your workout (can be toggled off in settings).
 *   📊 **Workout UI with Set Indicators**: Displays active exercise name, current set (e.g. `Set 2/4`), and targets (`10 x 80 kg`). Underneath, it highlights previous workout stats (`Last time: 10 x 75 kg`) for rapid progress tracking.
@@ -52,11 +52,11 @@ graph TD
         main.c[main.c: UI / Workout State / Timer / Editor]
     end
     subgraph Phone (PebbleKit JS)
-        index.js[index.js: AppMessage Sync / Hevy HTML Scraper]
-        config.html[config.html: Dark Mode Settings Page & CSV Exporter]
+        index.js[index.js: AppMessage Sync / Hevy API Client]
+        config.html[src/config-page/index.html: Offline Settings Page bundled via scripts/build_config_page.js]
     end
     
-    config.html -- "Input Hevy Link / Change Settings" --> index.js
+    config.html -- "data:text/html / Save Settings" --> index.js
     index.js -- "Sync Exercises & Sets (AppMessage)" --> main.c
     main.c -- "Log Completed Sets (AppMessage)" --> index.js
     index.js -- "Append to localStorage History" --> index.js

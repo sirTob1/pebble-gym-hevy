@@ -4,8 +4,6 @@
   <meta charset="utf-8">
   <title>PebbleGym Einstellungen</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Google Font -->
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-color: #0b0b0f;
@@ -27,7 +25,7 @@
     }
 
     body {
-      font-family: 'Outfit', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
       background-color: var(--bg-color);
       color: var(--text-color);
       margin: 0;
@@ -556,9 +554,23 @@
 </div>
 
 <script>
-  // Global State parsed from URL query parameters
-  var savedRoutines = [];
-  // Global State parsed from URL query parameters
+  var INITIAL_DATA = __INITIAL_DATA__;
+
+  function safeGetStorage(key) {
+    try {
+      return window.localStorage ? window.localStorage.getItem(key) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeSetStorage(key, val) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, val);
+    } catch (e) {}
+  }
+
+  // Global State
   var savedRoutines = [];
   var workoutHistory = [];
   var activeRoutineId = "";
@@ -763,11 +775,14 @@
 
   // Initialize Data
   function init() {
+    var data = (INITIAL_DATA && typeof INITIAL_DATA === "object") ? INITIAL_DATA : {};
     var routinesStr = getQueryOrHashParam("routines");
     var historyStr = getQueryOrHashParam("history");
     var activeIdStr = getQueryOrHashParam("active_id");
     
-    if (routinesStr) {
+    if (Array.isArray(data.routines)) {
+      savedRoutines = data.routines;
+    } else if (routinesStr) {
       try {
         savedRoutines = JSON.parse(routinesStr);
       } catch(e) {
@@ -775,7 +790,9 @@
         savedRoutines = [];
       }
     }
-    if (historyStr) {
+    if (Array.isArray(data.history)) {
+      workoutHistory = data.history;
+    } else if (historyStr) {
       try {
         workoutHistory = JSON.parse(historyStr);
       } catch(e) {
@@ -783,14 +800,14 @@
         workoutHistory = [];
       }
     }
-    if (activeIdStr) {
+    if (data.active_id !== undefined && data.active_id !== null) {
+      activeRoutineId = String(data.active_id);
+    } else if (activeIdStr) {
       activeRoutineId = activeIdStr;
     }
     
-
-    
-    // Load local options from localStorage or query if sent
-    var storedLanguage = localStorage.getItem("pebble_gym_language");
+    // Load options from injected initial data first, falling back to localStorage or browser defaults
+    var storedLanguage = data.language || safeGetStorage("pebble_gym_language");
     if (storedLanguage) {
       language = storedLanguage;
     } else {
@@ -803,21 +820,23 @@
     }
     document.getElementById("language-select").value = language;
     
-    var storedUnit = localStorage.getItem("pebble_gym_unit");
+    var storedUnit = data.weight_unit || safeGetStorage("pebble_gym_unit");
     if (storedUnit) weightUnit = storedUnit;
     document.getElementById("weight-unit").value = weightUnit;
     
-    var storedRest = localStorage.getItem("pebble_gym_rest");
+    var storedRest = (data.rest_time !== undefined && data.rest_time !== "") ? String(data.rest_time) : safeGetStorage("pebble_gym_rest");
     if (storedRest) restTime = storedRest;
     document.getElementById("rest-time").value = restTime;
     
-    var autoReload = localStorage.getItem("pebble_gym_auto_reload") === "true";
+    var autoReload = data.auto_reload !== undefined
+      ? (data.auto_reload === true || data.auto_reload === "true")
+      : (safeGetStorage("pebble_gym_auto_reload") === "true");
     document.getElementById("auto-reload").checked = autoReload;
     
-    var showHints = localStorage.getItem("pebble_gym_show_hints") !== "false";
+    var showHints = data.show_button_hints !== undefined
+      ? (data.show_button_hints !== false && data.show_button_hints !== "false")
+      : (safeGetStorage("pebble_gym_show_hints") !== "false");
     document.getElementById("show-hints").checked = showHints;
-    
-
     
     updatePageLanguage();
   }
@@ -1007,43 +1026,47 @@
 
     var apiUrl = "https://api.hevyapp.com/routine_with_short_id/" + shortId;
     
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", apiUrl, true);
-    xhr.setRequestHeader("x-api-key", "shelobs_hevy_web");
-    xhr.setRequestHeader("Hevy-Platform", "web");
-    xhr.setRequestHeader("Content-Type", "application/json");
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", apiUrl, true);
+      xhr.setRequestHeader("x-api-key", "shelobs_hevy_web");
+      xhr.setRequestHeader("Hevy-Platform", "web");
+      xhr.setRequestHeader("Content-Type", "application/json");
 
-    xhr.onload = function() {
-      if (xhr.status === 200) {
-        var parsed = parseHevyRoutineData(xhr.responseText);
-        if (parsed) {
-          parsed.hevy_link = url; // Save the link for auto-updates
-          var existingIdx = -1;
-          for (var i = 0; i < savedRoutines.length; i++) {
-            if (savedRoutines[i].id === parsed.id) {
-              existingIdx = i;
-              break;
+      xhr.onload = function() {
+        if (xhr.status === 200) {
+          var parsed = parseHevyRoutineData(xhr.responseText);
+          if (parsed) {
+            parsed.hevy_link = url; // Save the link for auto-updates
+            var existingIdx = -1;
+            for (var i = 0; i < savedRoutines.length; i++) {
+              if (savedRoutines[i].id === parsed.id) {
+                existingIdx = i;
+                break;
+              }
             }
-          }
-          if (existingIdx !== -1) {
-            savedRoutines[existingIdx] = parsed;
+            if (existingIdx !== -1) {
+              savedRoutines[existingIdx] = parsed;
+            } else {
+              savedRoutines.push(parsed);
+            }
+            showImportMessage(t("status-load-success", {title: parsed.title}), "success");
+            document.getElementById("hevy-url").value = "";
+            renderRoutines();
           } else {
-            savedRoutines.push(parsed);
+            fallbackToJSSync(url);
           }
-          showImportMessage(t("status-load-success", {title: parsed.title}), "success");
-          document.getElementById("hevy-url").value = "";
-          renderRoutines();
         } else {
           fallbackToJSSync(url);
         }
-      } else {
+      };
+      xhr.onerror = function() {
         fallbackToJSSync(url);
-      }
-    };
-    xhr.onerror = function() {
+      };
+      xhr.send();
+    } catch (e) {
       fallbackToJSSync(url);
-    };
-    xhr.send();
+    }
   }
 
   function fallbackToJSSync(url) {
@@ -1510,11 +1533,11 @@
     var autoReload = document.getElementById("auto-reload").checked;
     var showHints = document.getElementById("show-hints").checked;
     
-    localStorage.setItem("pebble_gym_unit", weightUnit);
-    localStorage.setItem("pebble_gym_rest", restTime);
-    localStorage.setItem("pebble_gym_language", language);
-    localStorage.setItem("pebble_gym_auto_reload", autoReload ? "true" : "false");
-    localStorage.setItem("pebble_gym_show_hints", showHints ? "true" : "false");
+    safeSetStorage("pebble_gym_unit", weightUnit);
+    safeSetStorage("pebble_gym_rest", restTime);
+    safeSetStorage("pebble_gym_language", language);
+    safeSetStorage("pebble_gym_auto_reload", autoReload ? "true" : "false");
+    safeSetStorage("pebble_gym_show_hints", showHints ? "true" : "false");
     
     var pendingUrl = document.getElementById("hevy-url").dataset.pendingUrl || "";
     
@@ -1532,7 +1555,8 @@
     
     var responseStr = encodeURIComponent(JSON.stringify(response));
     console.log("PebbleGym Config: Sending response to watch: " + responseStr.substring(0, 150));
-    window.location.href = "pebblejs://close#" + responseStr;
+    var returnTo = getQueryOrHashParam("return_to") || "pebblejs://close#";
+    window.location.href = returnTo + responseStr;
   }
 
 
