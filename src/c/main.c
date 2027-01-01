@@ -4,6 +4,13 @@
 #define MAX_EXERCISES 15
 #define MAX_SETS_PER_EX 8
 
+// Semantic platform-aware colors (identical on color platforms, high-contrast B/W on flint)
+#define COLOR_HEADER_BG  PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorBlack)
+#define COLOR_ACCENT     PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorBlack)
+#define COLOR_MUTED      PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack)
+#define COLOR_COMPLETED  PBL_IF_COLOR_ELSE(GColorDarkGreen, GColorBlack)
+#define COLOR_ALERT      PBL_IF_COLOR_ELSE(GColorRed, GColorBlack)
+
 // Weight unit types
 #define UNIT_KG 0
 #define UNIT_LBS 1
@@ -359,18 +366,34 @@ static void sync_layer_update_proc(Layer *layer, GContext *ctx) {
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   } else {
     // Idle/Waiting
-    graphics_draw_text(ctx, "PebbleGym", s_title_font,
-                       GRect(10, 20, bounds.size.w - 20, 30),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-                       
-    graphics_context_set_text_color(ctx, GColorDarkGray);
-    graphics_draw_text(ctx, translate("Wähle einen Plan mit SELECT oder starte ein Workout auf dem Handy.", "Select a routine with SELECT or start a workout on your phone."), s_label_font,
-                       GRect(10, bounds.size.h / 2 - 30, bounds.size.w - 20, 70),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-                       
-    graphics_draw_text(ctx, translate("SEL: Pläne | UP: Sync anfordern", "SEL: Routines | UP: Request Sync"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(10, bounds.size.h - 25, bounds.size.w - 20, 20),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    bool is_compact = (bounds.size.w <= 150);
+    if (is_compact) {
+      graphics_draw_text(ctx, "PebbleGym", s_title_font,
+                         GRect(6, 14, bounds.size.w - 12, 30),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      graphics_context_set_text_color(ctx, COLOR_MUTED);
+      graphics_draw_text(ctx, translate("Wähle einen Plan mit SELECT oder starte ein Workout auf dem Handy.", "Select a routine with SELECT or start a workout on your phone."), s_label_font,
+                         GRect(8, 48, bounds.size.w - 16, 78),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      graphics_draw_text(ctx, translate("SEL: Pläne | UP: Sync anfordern", "SEL: Routines | UP: Request Sync"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(4, bounds.size.h - 32, bounds.size.w - 8, 30),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, "PebbleGym", s_title_font,
+                         GRect(10, 20, bounds.size.w - 20, 30),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      graphics_context_set_text_color(ctx, COLOR_MUTED);
+      graphics_draw_text(ctx, translate("Wähle einen Plan mit SELECT oder starte ein Workout auf dem Handy.", "Select a routine with SELECT or start a workout on your phone."), s_label_font,
+                         GRect(10, bounds.size.h / 2 - 30, bounds.size.w - 20, 70),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      graphics_draw_text(ctx, translate("SEL: Pläne | UP: Sync anfordern", "SEL: Routines | UP: Request Sync"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(10, bounds.size.h - 25, bounds.size.w - 20, 20),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
   }
 }
 
@@ -387,9 +410,10 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   ExerciseData *active_ex = &s_exercises[s_current_exercise_idx];
   SetData *active_set = &active_ex->sets[s_current_set_idx];
   
-  // 1. Header Area (Exercise Title) - CobaltBlue header remains high contrast
-  int header_h = 34;
-  graphics_context_set_fill_color(ctx, GColorCobaltBlue);
+  // 1. Header Area (Exercise Title) - High contrast header
+  bool is_compact = (bounds.size.w <= 150);
+  int header_h = is_compact ? 28 : 34;
+  graphics_context_set_fill_color(ctx, COLOR_HEADER_BG);
   graphics_fill_rect(ctx, GRect(0, 0, bounds.size.w, header_h), 0, GCornerNone);
   graphics_context_set_stroke_color(ctx, GColorBlack);
   graphics_context_set_stroke_width(ctx, 1);
@@ -397,12 +421,12 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   
   graphics_context_set_text_color(ctx, GColorWhite);
   graphics_draw_text(ctx, active_ex->name, s_label_font,
-                     GRect(4, 4, bounds.size.w - 8, header_h - 8),
+                     GRect(4, is_compact ? 2 : 4, bounds.size.w - 8, header_h - (is_compact ? 4 : 8)),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
                      
   // 2. Edit Mode drawing overlay
   if (s_edit_mode != EDIT_NONE) {
-    graphics_context_set_text_color(ctx, GColorCobaltBlue);
+    graphics_context_set_text_color(ctx, COLOR_ACCENT);
     const char *edit_title = "";
     if (s_edit_mode == EDIT_WEIGHT) {
       edit_title = translate("GEWICHT ÄNDERN", "EDIT WEIGHT");
@@ -431,44 +455,83 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
                        GRect(10, header_h + 35, bounds.size.w - 20, 36),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
-    graphics_context_set_text_color(ctx, GColorDarkGray);
-    graphics_draw_text(ctx, translate("UP/DN: Wert | SEL: Sichern", "UP/DN: Value | SEL: Save"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(10, bounds.size.h - 32, bounds.size.w - 20, 16),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-    graphics_draw_text(ctx, translate("BACK: Abbrechen", "BACK: Cancel"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(10, bounds.size.h - 18, bounds.size.w - 20, 16),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    if (is_compact) {
+      graphics_draw_text(ctx, translate("UP/DN: +/- | SEL: OK", "UP/DN: +/- | SEL: Save"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(4, bounds.size.h - 34, bounds.size.w - 8, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      graphics_draw_text(ctx, translate("BACK: Abbrechen", "BACK: Cancel"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(4, bounds.size.h - 18, bounds.size.w - 8, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, translate("UP/DN: Wert | SEL: Sichern", "UP/DN: Value | SEL: Save"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(10, bounds.size.h - 32, bounds.size.w - 20, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      graphics_draw_text(ctx, translate("BACK: Abbrechen", "BACK: Cancel"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(10, bounds.size.h - 18, bounds.size.w - 20, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
     return;
   }
   
   // 3. Normal Mode drawing
-  // Draw current time on the left side of sub-header
+  // Draw current time, set index, and optional heart rate in sub-header
   static char time_buf[8];
   clock_copy_time_string(time_buf, sizeof(time_buf));
-  graphics_context_set_text_color(ctx, GColorDarkGray);
-  graphics_draw_text(ctx, time_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
-                     GRect(4, header_h + 2, 44, 24),
-                     GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
-
-  // Draw Set Indices (e.g. "Satz 2/4" or "Set 2/4")
   static char set_idx_buf[16];
   snprintf(set_idx_buf, sizeof(set_idx_buf), translate("Satz %d/%d", "Set %d/%d"), s_current_set_idx + 1, active_ex->set_count);
-  graphics_context_set_text_color(ctx, GColorDarkGray);
-  graphics_draw_text(ctx, set_idx_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
-                     GRect(48, header_h + 2, bounds.size.w - 96, 24),
-                     GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-                     
-  #if defined(PBL_HEALTH)
-  // Draw Heart Rate on the right side if available
-  if (s_current_heart_rate > 0) {
-    static char hr_buf[12];
-    snprintf(hr_buf, sizeof(hr_buf), "%d bpm", s_current_heart_rate);
-    graphics_context_set_text_color(ctx, GColorRed);
-    graphics_draw_text(ctx, hr_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
-                       GRect(bounds.size.w - 49, header_h + 4, 45, 18),
-                       GTextOverflowModeWordWrap, GTextAlignmentRight, NULL);
+
+  if (is_compact) {
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    graphics_draw_text(ctx, time_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+                       GRect(4, header_h + 2, 38, 18),
+                       GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
+
+    bool show_hr = false;
+    #if defined(PBL_HEALTH)
+    show_hr = (s_current_heart_rate > 0);
+    #endif
+
+    if (show_hr) {
+      graphics_draw_text(ctx, set_idx_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+                         GRect(40, header_h + 2, bounds.size.w - 84, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      #if defined(PBL_HEALTH)
+      static char hr_buf[16];
+      snprintf(hr_buf, sizeof(hr_buf), "%d bpm", s_current_heart_rate);
+      graphics_context_set_text_color(ctx, COLOR_ALERT);
+      graphics_draw_text(ctx, hr_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+                         GRect(bounds.size.w - 44, header_h + 2, 40, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentRight, NULL);
+      #endif
+    } else {
+      graphics_draw_text(ctx, set_idx_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+                         GRect(46, header_h + 2, bounds.size.w - 50, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentRight, NULL);
+    }
+  } else {
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    graphics_draw_text(ctx, time_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                       GRect(4, header_h + 2, 44, 24),
+                       GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
+
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    graphics_draw_text(ctx, set_idx_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                       GRect(48, header_h + 2, bounds.size.w - 96, 24),
+                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                       
+    #if defined(PBL_HEALTH)
+    // Draw Heart Rate on the right side if available
+    if (s_current_heart_rate > 0) {
+      static char hr_buf[16];
+      snprintf(hr_buf, sizeof(hr_buf), "%d bpm", s_current_heart_rate);
+      graphics_context_set_text_color(ctx, COLOR_ALERT);
+      graphics_draw_text(ctx, hr_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+                         GRect(bounds.size.w - 49, header_h + 4, 45, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentRight, NULL);
+    }
+    #endif
   }
-  #endif
                       
   // Determine screen-specific scaling offsets (Pebble best practice)
   int screen_h = bounds.size.h;
@@ -486,7 +549,33 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   // Determine layout geometry dynamically based on rest timer & helper footer
   int reps_val_y, reps_lbl_y, divider_y1, divider_y2, prev_stats_y, progress_dot_y, dot_r;
   
-  if (s_rest_seconds_left > 0) {
+  if (is_compact) {
+    if (s_rest_seconds_left > 0) {
+      reps_val_y = 40;
+      reps_lbl_y = 84;
+      divider_y1 = 48;
+      divider_y2 = 82;
+      prev_stats_y = 0;
+      progress_dot_y = 105;
+      dot_r = 5;
+    } else if (s_show_button_hints) {
+      reps_val_y = 40;
+      reps_lbl_y = 84;
+      divider_y1 = 48;
+      divider_y2 = 82;
+      prev_stats_y = 100;
+      progress_dot_y = 127;
+      dot_r = 5;
+    } else {
+      reps_val_y = 46;
+      reps_lbl_y = 90;
+      divider_y1 = 54;
+      divider_y2 = 88;
+      prev_stats_y = 108;
+      progress_dot_y = 138;
+      dot_r = 6;
+    }
+  } else if (s_rest_seconds_left > 0) {
     // Rest Timer Active Layout (compact top section, rest timer below)
     reps_val_y = header_h + 12 + y_scale_offset + round_offset;
     reps_lbl_y = header_h + 52 + y_scale_offset + round_offset;
@@ -521,9 +610,9 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   
   GColor text_color;
   if (active_set->is_timed && s_active_set_timer) {
-    text_color = GColorRed; // Red/running state
+    text_color = COLOR_ALERT; // Red/running state
   } else {
-    text_color = active_set->completed ? GColorDarkGreen : GColorBlack;
+    text_color = active_set->completed ? COLOR_COMPLETED : GColorBlack;
   }
   graphics_context_set_text_color(ctx, text_color);
   
@@ -541,7 +630,7 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     // Draw label below
-    graphics_context_set_text_color(ctx, GColorDarkGray);
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, translate("DAUER", "TIMER"), labels_font,
                        GRect(10, reps_lbl_y, bounds.size.w - 20, 14),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
@@ -555,7 +644,7 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
                        GRect(0, reps_val_y, (bounds.size.w / 2) - 2, 42),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
-    graphics_context_set_text_color(ctx, GColorDarkGray);
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, translate("WDH.", "REPS"), labels_font,
                        GRect(0, reps_lbl_y, (bounds.size.w / 2) - 2, 14),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
@@ -579,14 +668,14 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
                        GRect((bounds.size.w / 2) + 2, reps_val_y, (bounds.size.w / 2) - 2, 42),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
-    graphics_context_set_text_color(ctx, GColorDarkGray);
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
     const char *unit_label = (s_weight_unit == UNIT_LBS) ? "lbs" : "kg";
     graphics_draw_text(ctx, unit_label, labels_font,
                        GRect((bounds.size.w / 2) + 2, reps_lbl_y, (bounds.size.w / 2) - 2, 14),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     // Draw vertical divider line
-    graphics_context_set_stroke_color(ctx, GColorDarkGray);
+    graphics_context_set_stroke_color(ctx, COLOR_MUTED);
     graphics_context_set_stroke_width(ctx, 1);
     graphics_draw_line(ctx, GPoint(bounds.size.w / 2, divider_y1), GPoint(bounds.size.w / 2, divider_y2));
   }
@@ -598,9 +687,9 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     format_weight(prev_weight_str, sizeof(prev_weight_str), active_set->prev_weight, s_weight_unit);
     snprintf(prev_buf, sizeof(prev_buf), translate("Letztes Mal: %d x %s", "Last time: %d x %s"), active_set->prev_reps, prev_weight_str);
     
-    graphics_context_set_text_color(ctx, GColorDarkGray);
-    graphics_draw_text(ctx, prev_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
-                       GRect(2, prev_stats_y, bounds.size.w - 4, 24),
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    graphics_draw_text(ctx, prev_buf, fonts_get_system_font(is_compact ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD),
+                       GRect(2, prev_stats_y, bounds.size.w - 4, is_compact ? 18 : 24),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   }
   
@@ -614,60 +703,77 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     
     if (d == s_current_set_idx) {
       graphics_context_set_stroke_width(ctx, 2);
-      graphics_context_set_stroke_color(ctx, GColorCobaltBlue);
+      graphics_context_set_stroke_color(ctx, COLOR_ACCENT);
       graphics_draw_circle(ctx, GPoint(cx, progress_dot_y), dot_r + 2);
     } else {
       graphics_context_set_stroke_width(ctx, 1);
     }
     
     if (active_ex->sets[d].completed) {
-      graphics_context_set_fill_color(ctx, GColorDarkGreen);
+      graphics_context_set_fill_color(ctx, COLOR_COMPLETED);
       graphics_fill_circle(ctx, GPoint(cx, progress_dot_y), dot_r);
     } else if (active_ex->sets[d].skipped) {
-      graphics_context_set_fill_color(ctx, GColorRed);
+      #if defined(PBL_COLOR)
+      graphics_context_set_fill_color(ctx, COLOR_ALERT);
       graphics_fill_circle(ctx, GPoint(cx, progress_dot_y), dot_r);
+      #else
+      graphics_context_set_stroke_color(ctx, GColorBlack);
+      graphics_draw_circle(ctx, GPoint(cx, progress_dot_y), dot_r);
+      int cross = dot_r - 2;
+      graphics_draw_line(ctx, GPoint(cx - cross, progress_dot_y - cross), GPoint(cx + cross, progress_dot_y + cross));
+      graphics_draw_line(ctx, GPoint(cx - cross, progress_dot_y + cross), GPoint(cx + cross, progress_dot_y - cross));
+      #endif
     } else {
-      graphics_context_set_stroke_color(ctx, GColorDarkGray);
+      graphics_context_set_stroke_color(ctx, COLOR_MUTED);
       graphics_draw_circle(ctx, GPoint(cx, progress_dot_y), dot_r);
     }
   }
 
   // 5. Draw Rest Timer Overlay if active
   if (s_rest_seconds_left > 0) {
-    int timer_h = 56;
+    int timer_h = is_compact ? 52 : 56;
     int timer_y = bounds.size.h - timer_h;
     
     // Background bar: Solid white to hide background elements
     graphics_context_set_fill_color(ctx, GColorWhite);
     graphics_fill_rect(ctx, GRect(0, timer_y, bounds.size.w, timer_h), 0, GCornerNone);
     
-    // Draw CobaltBlue progress bar at the very top of timer box
+    // Draw accent progress bar at the very top of timer box
     int bar_w = (s_rest_seconds_left * bounds.size.w) / s_rest_seconds;
-    graphics_context_set_fill_color(ctx, GColorCobaltBlue);
+    graphics_context_set_fill_color(ctx, COLOR_ACCENT);
     graphics_fill_rect(ctx, GRect(0, timer_y, bar_w, 4), 0, GCornerNone);
     
     // Timer Text
     static char timer_buf[24];
     snprintf(timer_buf, sizeof(timer_buf), translate("PAUSE: %d s", "REST: %d s"), s_rest_seconds_left);
-    graphics_context_set_text_color(ctx, GColorCobaltBlue);
+    graphics_context_set_text_color(ctx, COLOR_ACCENT);
     graphics_draw_text(ctx, timer_buf, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
-                       GRect(10, timer_y + 6, bounds.size.w - 20, 28),
+                       GRect(10, timer_y + (is_compact ? 4 : 6), bounds.size.w - 20, 28),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     // Hint to dismiss timer
-    graphics_context_set_text_color(ctx, GColorDarkGray);
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, translate("BACK: Pause überspringen", "BACK: Skip Rest"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(10, timer_y + 36, bounds.size.w - 20, 16),
+                       GRect(10, timer_y + (is_compact ? 33 : 36), bounds.size.w - 20, 16),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   } else if (s_show_button_hints) {
     // Normal instructions footer
-    graphics_context_set_text_color(ctx, GColorDarkGray);
-    graphics_draw_text(ctx, translate("SEL (Halten): Log Satz | SEL: Übungen", "SEL (Hold): Log Set | SEL: Exercises"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(6, bounds.size.h - 30, bounds.size.w - 12, 14),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-    graphics_draw_text(ctx, translate("UP/DN (Halten): Ändern Wds./Gew.", "UP/DN (Hold): Edit Reps/Weight"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(6, bounds.size.h - 16, bounds.size.w - 12, 14),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    if (is_compact) {
+      graphics_draw_text(ctx, translate("SEL(H): Log | SEL: Menü", "SEL(H): Log | SEL: Menu"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(2, bounds.size.h - 30, bounds.size.w - 4, 15),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      graphics_draw_text(ctx, translate("UP/DN(H): Gew./Wdh.", "UP/DN(H): Edit Wt/Rep"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(2, bounds.size.h - 16, bounds.size.w - 4, 15),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, translate("SEL (Halten): Log Satz | SEL: Übungen", "SEL (Hold): Log Set | SEL: Exercises"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(6, bounds.size.h - 30, bounds.size.w - 12, 14),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      graphics_draw_text(ctx, translate("UP/DN (Halten): Ändern Wds./Gew.", "UP/DN (Hold): Edit Reps/Weight"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(6, bounds.size.h - 16, bounds.size.w - 12, 14),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
   }
 }
 

@@ -6,7 +6,7 @@
 > **This is a Vibe-Coding project! 🎸✨**
 > Built interactively using advanced agentic AI pair-programming to design, prototype, and build features on-the-fly.
 
-PebbleGym brings your fitness routines directly to your wrist. Compatible with all major Pebble SDK 3.0 platforms (optimized for Pebble Time 2 `emery`, `basalt`, and `chalk`), it allows you to sync your training plans from the **Hevy** app, track sets, adjust weights, and view your historical progress on the fly.
+PebbleGym brings your fitness routines directly to your wrist. Compatible with modern and classic Pebble platforms (`basalt`, `chalk`, `emery`, and monochrome Pebble 2 Duo `flint`), it allows you to sync your training plans from the **Hevy** app, track sets, adjust weights, and view your historical progress on the fly.
 
 ---
 
