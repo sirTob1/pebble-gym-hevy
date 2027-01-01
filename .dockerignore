@@ -1,0 +1,5 @@
+.git
+build/
+release_assets/
+node_modules/
+.agents/

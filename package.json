@@ -1,13 +1,14 @@
 {
   "name": "pebble-gym-hevy",
   "author": "Antigravity",
-  "version": "3.9.0",
+  "version": "4.0",
   "keywords": [
     "pebble-app"
   ],
   "private": true,
   "dependencies": {},
   "pebble": {
+    "versionLabel": "4.0",
     "displayName": "PebbleGym",
     "uuid": "da2774db-f542-491b-871d-f8ad7eb02e1c",
     "sdkVersion": "3",
