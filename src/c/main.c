@@ -348,6 +348,11 @@ static void active_set_timer_callback(void *data) {
 // Sync window drawing proc (waiting for routine sync)
 static void sync_layer_update_proc(Layer *layer, GContext *ctx) {
   GRect bounds = layer_get_bounds(layer);
+  #if defined(PBL_ROUND)
+  bool is_gabbro = (bounds.size.h >= 240);
+  #else
+  bool is_gabbro = false;
+  #endif
   
   // Background
   graphics_context_set_fill_color(ctx, GColorWhite);
@@ -361,13 +366,32 @@ static void sync_layer_update_proc(Layer *layer, GContext *ctx) {
     int progress = (s_exercise_count * 100) / s_expected_exercise_count;
     snprintf(sync_buf, sizeof(sync_buf), translate("Lade Plan...\n%d%%", "Loading Routine...\n%d%%"), progress);
     
-    graphics_draw_text(ctx, sync_buf, s_main_font,
-                       GRect(10, bounds.size.h / 2 - 30, bounds.size.w - 20, 60),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    if (is_gabbro) {
+      graphics_draw_text(ctx, sync_buf, s_main_font,
+                         GRect(30, bounds.size.h / 2 - 30, bounds.size.w - 60, 64),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, sync_buf, s_main_font,
+                         GRect(10, bounds.size.h / 2 - 30, bounds.size.w - 20, 60),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
   } else {
     // Idle/Waiting
     bool is_compact = (bounds.size.w <= 150);
-    if (is_compact) {
+    if (is_gabbro) {
+      graphics_draw_text(ctx, "PebbleGym", s_title_font,
+                         GRect(44, 34, bounds.size.w - 88, 34),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      graphics_context_set_text_color(ctx, COLOR_MUTED);
+      graphics_draw_text(ctx, translate("Wähle einen Plan mit SELECT oder starte ein Workout auf dem Handy.", "Select a routine with SELECT or start a workout on your phone."), s_label_font,
+                         GRect(24, 82, bounds.size.w - 48, 92),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      graphics_draw_text(ctx, translate("SEL: Pläne | UP: Sync anfordern", "SEL: Routines | UP: Request Sync"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(46, bounds.size.h - 62, bounds.size.w - 92, 34),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else if (is_compact) {
       graphics_draw_text(ctx, "PebbleGym", s_title_font,
                          GRect(6, 14, bounds.size.w - 12, 30),
                          GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
@@ -411,8 +435,13 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   SetData *active_set = &active_ex->sets[s_current_set_idx];
   
   // 1. Header Area (Exercise Title) - High contrast header
+  #if defined(PBL_ROUND)
+  bool is_gabbro = (bounds.size.h >= 240);
+  #else
+  bool is_gabbro = false;
+  #endif
   bool is_compact = (bounds.size.w <= 150);
-  int header_h = is_compact ? 28 : 34;
+  int header_h = is_gabbro ? 46 : (is_compact ? 28 : 34);
   graphics_context_set_fill_color(ctx, COLOR_HEADER_BG);
   graphics_fill_rect(ctx, GRect(0, 0, bounds.size.w, header_h), 0, GCornerNone);
   graphics_context_set_stroke_color(ctx, GColorBlack);
@@ -420,9 +449,15 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   graphics_draw_line(ctx, GPoint(0, header_h - 1), GPoint(bounds.size.w, header_h - 1));
   
   graphics_context_set_text_color(ctx, GColorWhite);
-  graphics_draw_text(ctx, active_ex->name, s_label_font,
-                     GRect(4, is_compact ? 2 : 4, bounds.size.w - 8, header_h - (is_compact ? 4 : 8)),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+  if (is_gabbro) {
+    graphics_draw_text(ctx, active_ex->name, s_label_font,
+                       GRect(58, 20, bounds.size.w - 116, 22),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+  } else {
+    graphics_draw_text(ctx, active_ex->name, s_label_font,
+                       GRect(4, is_compact ? 2 : 4, bounds.size.w - 8, header_h - (is_compact ? 4 : 8)),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+  }
                      
   // 2. Edit Mode drawing overlay
   if (s_edit_mode != EDIT_NONE) {
@@ -433,9 +468,15 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     } else {
       edit_title = active_set->is_timed ? translate("DAUER ÄNDERN", "EDIT DURATION") : translate("WIEDERHOLUNGEN", "REPETITIONS");
     }
-    graphics_draw_text(ctx, edit_title, s_label_font,
-                       GRect(10, header_h + 10, bounds.size.w - 20, 20),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    if (is_gabbro) {
+      graphics_draw_text(ctx, edit_title, s_label_font,
+                         GRect(34, header_h + 18, bounds.size.w - 68, 24),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, edit_title, s_label_font,
+                         GRect(10, header_h + 10, bounds.size.w - 20, 20),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
                        
     static char val_buf[24];
     if (s_edit_mode == EDIT_WEIGHT) {
@@ -451,12 +492,25 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     }
     
     graphics_context_set_text_color(ctx, GColorBlack);
-    graphics_draw_text(ctx, val_buf, s_main_font,
-                       GRect(10, header_h + 35, bounds.size.w - 20, 36),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    if (is_gabbro) {
+      graphics_draw_text(ctx, val_buf, s_main_font,
+                         GRect(20, header_h + 54, bounds.size.w - 40, 40),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, val_buf, s_main_font,
+                         GRect(10, header_h + 35, bounds.size.w - 20, 36),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
                        
     graphics_context_set_text_color(ctx, COLOR_MUTED);
-    if (is_compact) {
+    if (is_gabbro) {
+      graphics_draw_text(ctx, translate("UP/DN: Wert | SEL: Sichern", "UP/DN: Value | SEL: Save"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(34, bounds.size.h - 62, bounds.size.w - 68, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      graphics_draw_text(ctx, translate("BACK: Abbrechen", "BACK: Cancel"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(50, bounds.size.h - 42, bounds.size.w - 100, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else if (is_compact) {
       graphics_draw_text(ctx, translate("UP/DN: +/- | SEL: OK", "UP/DN: +/- | SEL: Save"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
                          GRect(4, bounds.size.h - 34, bounds.size.w - 8, 16),
                          GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
@@ -481,7 +535,28 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   static char set_idx_buf[16];
   snprintf(set_idx_buf, sizeof(set_idx_buf), translate("Satz %d/%d", "Set %d/%d"), s_current_set_idx + 1, active_ex->set_count);
 
-  if (is_compact) {
+  if (is_gabbro) {
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    graphics_draw_text(ctx, time_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                       GRect(34, header_h + 4, 48, 22),
+                       GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
+
+    graphics_context_set_text_color(ctx, COLOR_MUTED);
+    graphics_draw_text(ctx, set_idx_buf, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                       GRect(84, header_h + 4, bounds.size.w - 168, 22),
+                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+
+    #if defined(PBL_HEALTH)
+    if (s_current_heart_rate > 0) {
+      static char hr_buf[16];
+      snprintf(hr_buf, sizeof(hr_buf), "%d bpm", s_current_heart_rate);
+      graphics_context_set_text_color(ctx, COLOR_ALERT);
+      graphics_draw_text(ctx, hr_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+                         GRect(bounds.size.w - 86, header_h + 6, 52, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentRight, NULL);
+    }
+    #endif
+  } else if (is_compact) {
     graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, time_buf, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
                        GRect(4, header_h + 2, 38, 18),
@@ -549,7 +624,33 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
   // Determine layout geometry dynamically based on rest timer & helper footer
   int reps_val_y, reps_lbl_y, divider_y1, divider_y2, prev_stats_y, progress_dot_y, dot_r;
   
-  if (is_compact) {
+  if (is_gabbro) {
+    if (s_rest_seconds_left > 0) {
+      reps_val_y = 74;
+      reps_lbl_y = 118;
+      divider_y1 = 80;
+      divider_y2 = 116;
+      prev_stats_y = 0;
+      progress_dot_y = 148;
+      dot_r = 7;
+    } else if (s_show_button_hints) {
+      reps_val_y = 78;
+      reps_lbl_y = 122;
+      divider_y1 = 84;
+      divider_y2 = 120;
+      prev_stats_y = 146;
+      progress_dot_y = 182;
+      dot_r = 7;
+    } else {
+      reps_val_y = 84;
+      reps_lbl_y = 128;
+      divider_y1 = 90;
+      divider_y2 = 126;
+      prev_stats_y = 154;
+      progress_dot_y = 196;
+      dot_r = 8;
+    }
+  } else if (is_compact) {
     if (s_rest_seconds_left > 0) {
       reps_val_y = 40;
       reps_lbl_y = 84;
@@ -625,28 +726,30 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     snprintf(timer_buf, sizeof(timer_buf), "%02d:%02d", mins, secs);
     
     // Draw centered timer
+    int timed_pad = is_gabbro ? 24 : 10;
     graphics_draw_text(ctx, timer_buf, numbers_font,
-                       GRect(10, reps_val_y, bounds.size.w - 20, 42),
+                       GRect(timed_pad, reps_val_y, bounds.size.w - (timed_pad * 2), 42),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     // Draw label below
     graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, translate("DAUER", "TIMER"), labels_font,
-                       GRect(10, reps_lbl_y, bounds.size.w - 20, 14),
+                       GRect(timed_pad, reps_lbl_y, bounds.size.w - (timed_pad * 2), 14),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   } else {
     // 2. Draw Side-by-Side Dashboard Layout (Reps & Weight)
+    int side_pad = is_gabbro ? 20 : 0;
     
     // Left Column: Reps
     static char reps_buf[12];
     snprintf(reps_buf, sizeof(reps_buf), "%d", active_set->reps);
     graphics_draw_text(ctx, reps_buf, numbers_font,
-                       GRect(0, reps_val_y, (bounds.size.w / 2) - 2, 42),
+                       GRect(side_pad, reps_val_y, (bounds.size.w / 2) - side_pad - 2, 42),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, translate("WDH.", "REPS"), labels_font,
-                       GRect(0, reps_lbl_y, (bounds.size.w / 2) - 2, 14),
+                       GRect(side_pad, reps_lbl_y, (bounds.size.w / 2) - side_pad - 2, 14),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     // Right Column: Weight
@@ -665,13 +768,13 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     
     graphics_context_set_text_color(ctx, text_color);
     graphics_draw_text(ctx, weight_val_buf, numbers_font,
-                       GRect((bounds.size.w / 2) + 2, reps_val_y, (bounds.size.w / 2) - 2, 42),
+                       GRect((bounds.size.w / 2) + 2, reps_val_y, (bounds.size.w / 2) - side_pad - 2, 42),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     graphics_context_set_text_color(ctx, COLOR_MUTED);
     const char *unit_label = (s_weight_unit == UNIT_LBS) ? "lbs" : "kg";
     graphics_draw_text(ctx, unit_label, labels_font,
-                       GRect((bounds.size.w / 2) + 2, reps_lbl_y, (bounds.size.w / 2) - 2, 14),
+                       GRect((bounds.size.w / 2) + 2, reps_lbl_y, (bounds.size.w / 2) - side_pad - 2, 14),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
                        
     // Draw vertical divider line
@@ -687,9 +790,10 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     format_weight(prev_weight_str, sizeof(prev_weight_str), active_set->prev_weight, s_weight_unit);
     snprintf(prev_buf, sizeof(prev_buf), translate("Letztes Mal: %d x %s", "Last time: %d x %s"), active_set->prev_reps, prev_weight_str);
     
+    int prev_pad = is_gabbro ? 18 : 2;
     graphics_context_set_text_color(ctx, COLOR_MUTED);
     graphics_draw_text(ctx, prev_buf, fonts_get_system_font(is_compact ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD),
-                       GRect(2, prev_stats_y, bounds.size.w - 4, is_compact ? 18 : 24),
+                       GRect(prev_pad, prev_stats_y, bounds.size.w - (prev_pad * 2), is_compact ? 18 : 24),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   }
   
@@ -731,7 +835,7 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
 
   // 5. Draw Rest Timer Overlay if active
   if (s_rest_seconds_left > 0) {
-    int timer_h = is_compact ? 52 : 56;
+    int timer_h = is_gabbro ? 92 : (is_compact ? 52 : 56);
     int timer_y = bounds.size.h - timer_h;
     
     // Background bar: Solid white to hide background elements
@@ -739,27 +843,54 @@ static void workout_layer_update_proc(Layer *layer, GContext *ctx) {
     graphics_fill_rect(ctx, GRect(0, timer_y, bounds.size.w, timer_h), 0, GCornerNone);
     
     // Draw accent progress bar at the very top of timer box
-    int bar_w = (s_rest_seconds_left * bounds.size.w) / s_rest_seconds;
-    graphics_context_set_fill_color(ctx, COLOR_ACCENT);
-    graphics_fill_rect(ctx, GRect(0, timer_y, bar_w, 4), 0, GCornerNone);
+    if (is_gabbro) {
+      int bar_x = 14;
+      int bar_max_w = bounds.size.w - 28;
+      int bar_w = (s_rest_seconds_left * bar_max_w) / s_rest_seconds;
+      graphics_context_set_fill_color(ctx, COLOR_ACCENT);
+      graphics_fill_rect(ctx, GRect(bar_x, timer_y, bar_w, 5), 0, GCornerNone);
+    } else {
+      int bar_w = (s_rest_seconds_left * bounds.size.w) / s_rest_seconds;
+      graphics_context_set_fill_color(ctx, COLOR_ACCENT);
+      graphics_fill_rect(ctx, GRect(0, timer_y, bar_w, 4), 0, GCornerNone);
+    }
     
     // Timer Text
     static char timer_buf[24];
     snprintf(timer_buf, sizeof(timer_buf), translate("PAUSE: %d s", "REST: %d s"), s_rest_seconds_left);
     graphics_context_set_text_color(ctx, COLOR_ACCENT);
-    graphics_draw_text(ctx, timer_buf, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
-                       GRect(10, timer_y + (is_compact ? 4 : 6), bounds.size.w - 20, 28),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-                       
-    // Hint to dismiss timer
-    graphics_context_set_text_color(ctx, COLOR_MUTED);
-    graphics_draw_text(ctx, translate("BACK: Pause überspringen", "BACK: Skip Rest"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                       GRect(10, timer_y + (is_compact ? 33 : 36), bounds.size.w - 20, 16),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    if (is_gabbro) {
+      graphics_draw_text(ctx, timer_buf, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
+                         GRect(26, timer_y + 10, bounds.size.w - 52, 28),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      // Hint to dismiss timer
+      graphics_context_set_text_color(ctx, COLOR_MUTED);
+      graphics_draw_text(ctx, translate("BACK: Pause überspringen", "BACK: Skip Rest"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(46, timer_y + 44, bounds.size.w - 92, 18),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else {
+      graphics_draw_text(ctx, timer_buf, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
+                         GRect(10, timer_y + (is_compact ? 4 : 6), bounds.size.w - 20, 28),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+                         
+      // Hint to dismiss timer
+      graphics_context_set_text_color(ctx, COLOR_MUTED);
+      graphics_draw_text(ctx, translate("BACK: Pause überspringen", "BACK: Skip Rest"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(10, timer_y + (is_compact ? 33 : 36), bounds.size.w - 20, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    }
   } else if (s_show_button_hints) {
     // Normal instructions footer
     graphics_context_set_text_color(ctx, COLOR_MUTED);
-    if (is_compact) {
+    if (is_gabbro) {
+      graphics_draw_text(ctx, translate("SEL(H): Log | SEL: Übungen", "SEL(H): Log | SEL: Exercises"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(30, 200, bounds.size.w - 60, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+      graphics_draw_text(ctx, translate("UP/DN(H): Gew./Wdh.", "UP/DN(H): Edit Wt/Rep"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                         GRect(46, 217, bounds.size.w - 92, 16),
+                         GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    } else if (is_compact) {
       graphics_draw_text(ctx, translate("SEL(H): Log | SEL: Menü", "SEL(H): Log | SEL: Menu"), fonts_get_system_font(FONT_KEY_GOTHIC_14),
                          GRect(2, bounds.size.h - 30, bounds.size.w - 4, 15),
                          GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
