@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [4.0] - 2027-01-01
 
 ### Added
+- **Pebble Round 2 (`gabbro`) Platform Support (US-51):** Added `"gabbro"` to `pebble.targetPlatforms` in `package.json` and adapted circular 260×260 (`#ifdef PBL_ROUND`, `bounds.size.h >= 240`) layout metrics across Sync, Workout (header, subheader with live heart rate, reps/weight, previous stats, progress dots, footer hints), Rest Timer, and Edit Mode in `src/c/main.c` (leaving `chalk` and all rectangular platforms untouched). Verified warning-free 5-platform build and circular rendering via headless `gabbro` emulator screenshots.
 - **Pebble 2 Duo (`flint`) Platform Support (US-50):** Added `"flint"` to `pebble.targetPlatforms` in `package.json`, abstracted all color constants in `src/c/main.c` via semantic `PBL_IF_COLOR_ELSE` macros with distinct monochrome progress dot states (solid = completed, X = skipped, outline = upcoming, double ring = active), fixed compact `144×168` layout text-wrap/overlap issues (sync hint, subheader set label, rest timer progress dot clearance, edit & footer button hints, leaving `chalk` and `emery` untouched), fixed the GCC 14 `-Wformat-truncation` warning in `hr_buf`, added `libpng16-16` to `Dockerfile` for headless `qemu-pebble` emulator verification, and visually verified all key screens on `flint`.
 
 ### Changed
